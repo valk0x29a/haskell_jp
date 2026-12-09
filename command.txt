@@ -1,0 +1,1 @@
+ghc -O2 -Wall -isrc --make app/Main.hs -o hasklab
