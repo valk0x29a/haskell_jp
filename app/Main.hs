@@ -5,4 +5,5 @@ import Query
 
 main :: IO ()
 main = do
-    divisors (6 :: Integer)
+    let a = divisors 6
+    putStrLn(show 6)

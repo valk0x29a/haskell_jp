@@ -82,7 +82,7 @@ data NumberProfile = NumberProfile
 
 instance Reportable NumberProfile where
     toReport ns = 
-        "Liczba " ++ show (value ns) ++ " | Klasa: " ++ show (numberClass ns)
+        "Liczba " ++ show (numberValue ns) ++ " | Klasa: " ++ show (numberClass ns)
 
-analyzeNumber :: Integer -> Audit NumberProfile
-analyzeNumber x = Audit NumberProfile
+-- analyzeNumber :: Integer -> Audit NumberProfile
+-- analyzeNumber x = Audit NumberProfile x
