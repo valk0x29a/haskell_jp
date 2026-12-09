@@ -1,5 +1,8 @@
 module Main where
+import Audit
+import Engine
+import Query
 
 main :: IO ()
 main = do
-    putStrLn ""
+    divisors (6 :: Integer)

@@ -1,4 +1,5 @@
 module Engine where
+import Audit
 
 divisors :: Integer -> [Integer]
 divisors n
@@ -71,8 +72,17 @@ isPalindromeBase b n = let ds = toDigitsBase b n in ds == reverse ds
 fibonacci :: [Integer]
 fibonacci = 1 : 1 : zipWith (+) fibonacci (drop 1 fibonacci)
 
+data NumberProfile = NumberProfile
+    { numberValue :: Integer
+    , numberClass :: NumberClass
+    , numberPrimeFactors :: [(Integer, Int)]
+    , isPalindromeBase2 :: Bool
+    , isPalindromeBase10 :: Bool
+    } deriving (Show, Eq)
+
 instance Reportable NumberProfile where
     toReport ns = 
-        "Liczba " ++ show (summaryValue ns) ++ " | Klasa: " ++ show (summaryClass ns)
+        "Liczba " ++ show (value ns) ++ " | Klasa: " ++ show (numberClass ns)
 
 analyzeNumber :: Integer -> Audit NumberProfile
+analyzeNumber x = Audit NumberProfile
