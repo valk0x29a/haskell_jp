@@ -7,23 +7,26 @@ import Engine
 import Query
 import VariantB
 
-printAuditResult :: Reportable a => Audit a -> IO ()
-printAuditResult auditAction = do
+printAudited :: Reportable a => Bool -> Audit a -> IO ()
+printAudited traceOn auditAction = do
     let (res, logs) = runAudit auditAction
     putStrLn (toReport res)
-    let nonEmptyLogs = filter (not . null) logs
-    if null nonEmptyLogs
-        then return ()
-        else do
-            putStrLn "Log audytu:"
-            mapM_ (\msg -> putStrLn ("  - " ++ msg)) nonEmptyLogs
+    if traceOn
+        then do
+            let nonEmptyLogs = filter (not . null) logs
+            if null nonEmptyLogs
+                then return ()
+                else do
+                    putStrLn "Log audytu:"
+                    mapM_ (\msg -> putStrLn ("  - " ++ msg)) nonEmptyLogs
+        else return ()
 
-executeCommandLine :: String -> IO ()
-executeCommandLine line = case parseCommand line of
-    Left err -> putStrLn ("Blad: " ++ err)
-    Right (CmdQuery q) -> printAuditResult (evalQuery q)
-    Right (CmdLychrel maxK x) -> printAuditResult (runLychrel maxK x)
-    Right (CmdAnalyze x) -> putStrLn (toReport (analyzeNumber x))
+executeCommandLine :: Bool -> String -> IO ()
+executeCommandLine traceOn line = case parseCommand line of
+    Left err -> putStrLn ("[BLAD] " ++ err)
+    Right (CmdQuery q) -> printAudited traceOn (evalQuery q)
+    Right (CmdLychrel maxK x) -> printAudited traceOn (runLychrel maxK x)
+    Right (CmdAnalyze x) -> printAudited traceOn (analyzeNumber x)
 
 printHelp :: IO ()
 printHelp = putStrLn $ unlines
@@ -34,11 +37,12 @@ printHelp = putStrLn $ unlines
     , "    Operatory ONP: NOT, AND, OR"
     , "  lychrel <maxK> <x>                    (procedura Lychrel z logiem w Audit)"
     , "  analyze <x>                           (profil liczby z Engine)"
+    , "  :trace on | :trace off"
     , "  :help | :quit"
     ]
 
-repl :: IO ()
-repl = do
+replLoop :: Bool -> IO ()
+replLoop traceOn = do
     putStr "hasklab> "
     hFlush stdout
     eof <- isEOF
@@ -47,12 +51,16 @@ repl = do
         else do
             line <- getLine
             case words line of
-                []        -> repl
+                []        -> replLoop traceOn
                 [":quit"] -> return ()
                 [":q"]    -> return ()
-                [":help"] -> printHelp >> repl
-                [":h"]    -> printHelp >> repl
-                _         -> executeCommandLine line >> repl
+                [":help"] -> printHelp >> replLoop traceOn
+                [":h"]    -> printHelp >> replLoop traceOn
+                [":trace", "on"]  -> putStrLn "Audyt wlaczony." >> replLoop True
+                [":trace", "off"] -> putStrLn "Audyt wylaczony." >> replLoop False
+                (":trace" : _) ->
+                    putStrLn "[BLAD] Uzycie: :trace on | :trace off" >> replLoop traceOn
+                _         -> executeCommandLine traceOn line >> replLoop traceOn
 
 main :: IO ()
 main = do
@@ -60,5 +68,5 @@ main = do
     if null args
         then do
             putStrLn "HaskLab CLI (wpisz :help po pomoc, :quit aby wyjsc)"
-            repl
-        else executeCommandLine (unwords args)
+            replLoop False
+        else executeCommandLine False (unwords args)

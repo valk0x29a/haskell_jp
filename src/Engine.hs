@@ -46,7 +46,7 @@ primeFactors n
     | otherwise = go n primes
   where
     go 1 _ = []
-    go m ps@(p:restPs)
+    go m (p:restPs)
         | p * p > m      = [(m, 1)]
         | m `mod` p == 0 = let (e, m') = stripFactor m p 0
                            in (p, e) : go m' restPs
@@ -84,12 +84,15 @@ instance Reportable NumberProfile where
     toReport ns = 
         "Liczba " ++ show (numberValue ns) ++ " | Klasa: " ++ show (numberClass ns) ++ " | Liczby pierwsze: " ++ show (numberPrimeFactors ns) ++ " | czy jest Palindromem dwójkowo: " ++ show (isPalindromeBase2 ns) ++ " | czy jest Palindromem dziesiętnie: " ++ show (isPalindromeBase10 ns)
 
-analyzeNumber :: Integer -> NumberProfile
-analyzeNumber x = NumberProfile {
-        numberValue = x, 
-        numberClass = Perfect, 
-        numberPrimeFactors = primeFactors x, 
-        isPalindromeBase2 = isPalindromeBase 2 x, 
-        isPalindromeBase10 = isPalindromeBase 10 x
-    }
-    -- return (tellAudit "Meow", n)
+analyzeNumber :: Integer -> Audit NumberProfile
+analyzeNumber x = do
+    tellAudit ("Rozpoczecie analizy liczby: " ++ show x)
+    let profile = NumberProfile {
+            numberValue = x,
+            numberClass = classifyNumber x,
+            numberPrimeFactors = primeFactors x,
+            isPalindromeBase2 = isPalindromeBase 2 x,
+            isPalindromeBase10 = isPalindromeBase 10 x
+        }
+    tellAudit ("Zakonczenie analizy liczby: " ++ show x)
+    return profile
