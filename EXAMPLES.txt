@@ -1,6 +1,8 @@
+:trace on
 analyze 585
 list take 5 primes palindrome 10 mod 4 1 AND
 sum upto 100 fib mod 2 0
 list take nope primes
 lychrel 20 59
 lychrel 100 196
+analyze 1238914872938
