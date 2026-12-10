@@ -82,7 +82,14 @@ data NumberProfile = NumberProfile
 
 instance Reportable NumberProfile where
     toReport ns = 
-        "Liczba " ++ show (numberValue ns) ++ " | Klasa: " ++ show (numberClass ns)
+        "Liczba " ++ show (numberValue ns) ++ " | Klasa: " ++ show (numberClass ns) ++ " | Liczby pierwsze: " ++ show (numberPrimeFactors ns) ++ " | czy jest Palindromem dwójkowo: " ++ show (isPalindromeBase2 ns) ++ " | czy jest Palindromem dziesiętnie: " ++ show (isPalindromeBase10 ns)
 
--- analyzeNumber :: Integer -> Audit NumberProfile
--- analyzeNumber x = Audit NumberProfile x
+analyzeNumber :: Integer -> NumberProfile
+analyzeNumber x = NumberProfile {
+        numberValue = x, 
+        numberClass = Perfect, 
+        numberPrimeFactors = primeFactors x, 
+        isPalindromeBase2 = isPalindromeBase 2 x, 
+        isPalindromeBase10 = isPalindromeBase 10 x
+    }
+    -- return (tellAudit "Meow", n)
