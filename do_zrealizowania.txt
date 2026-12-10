@@ -1,0 +1,101 @@
+Część 1: Własna Monada Audytu (HaskLab.Audit) i Klasa Reportable (15 pkt)
+Wymagania szczegółowe:
+[8 pkt] Definicja monady Audit a:
+Zdefiniuj data Audit a = Audit [String] a deriving (Show, Eq) wraz z poprawnymi instancjami klas Functor, Applicative oraz Monad (return = pure).
+Udostępnij funkcje pomocnicze: tellAudit :: String -> Audit (), runAudit :: Audit a -> (a, [String]) oraz evalAudit :: Audit a -> a.
+[4 pkt] Polimorficzne raportowanie (Reportable):
+Zdefiniuj klasę typów class Reportable a where toReport :: a -> String i napisz jej instancje dla NumberProfile, QueryResult oraz typu wynikowego z przydzielonego wariantu.
+[3 pkt] Realne wykorzystanie notacji do:
+Użyj monady Audit w blokach do w trzech miejscach: analyzeNumber, evalQuery oraz w komendzie z przydzielonego wariantu.
+
+
+Część 2: Wspólny Rdzeń Teorii Liczb i Strumieni (HaskLab.Engine) (20 pkt)
+Wszystkie obliczenia liczbowe muszą operować na typie Integer (bez przepełnienia Int).
+
+Wymagania szczegółowe:
+[6 pkt] Dzielniki i klasyfikacja liczb:
+Zaimplementuj divisors (dzielniki dodatnie), properDivisors (dzielniki właściwe  <𝑛), aliquotSum (suma dzielników właściwych 𝑠⁡(𝑛)), typ NumberClass oraz classifyNumber :: Integer -> NumberClass (Deficient dla 𝑠⁡(𝑛) <𝑛, Perfect dla 𝑠⁡(𝑛) =𝑛, Abundant dla 𝑠⁡(𝑛) >𝑛 – rozdz. 12.2–12.3 Instrukcji Laboratoryjnej).
+[6 pkt] Strumienie leniwe, liczby pierwsze i systemy pozycyjne:
+Zaimplementuj nieskończony strumień liczb pierwszych primes (wystarczy zwięzłe, 3-linijkowe primes z rozdz. 13.2 Instrukcji Laboratoryjnej).
+Zaimplementuj isPrime, primeFactors (rozkład na pary (czynnik, wykładnik) – rozdz. 13.1, 13.3), toDigitsBase (rozbicie liczby na listę cyfr w systemie o podstawie 𝑏), isPalindromeBase (czy zapis liczby w podstawie 𝑏 jest palindromem – rozdz. 12.5) oraz nieskończony strumień fibonacci (z zipWith i drop 1).
+[8 pkt] Profilowanie liczby analyzeNumber :: Integer -> Audit NumberProfile:
+Zdefiniuj rekord NumberProfile gromadzący: wartość liczby, NumberClass, primeFactors oraz palindromiczność w bazie 10 i 2, z czytelną instancją Reportable NumberProfile.
+Zaimplementuj analyzeNumber w bloku do monady Audit, rejestrując kolejne kroki analizy w dzienniku.
+
+
+Część 3: Język Zapytań ONP – Rekurencyjny AST, Parser Either i Kompilator HOF (HaskLab.Query) (30 pkt)
+Stosujemy zwartą, jednoznaczną składnię pozycyjną (tokeny dzielone przez words):
+
+<agg> take <k> <strumień> [ONP...] – pobiera pierwszych k elementów strumienia spełniających filtr ONP:
+list take 5 primes palindrome 10 mod 4 1 AND → [5,101,181,313,353]
+<agg> upto <lim> <strumień> [ONP...] – filtruje elementy strumienia  ≤lim (gwarantuje terminację nawet dla rzadkich lub sprzecznych predykatów!):
+sum upto 100 fib mod 2 0 → 44
+Gdzie:
+
+<agg> ∈{𝚕𝚒𝚜𝚝,𝚌𝚘𝚞𝚗𝚝,𝚜𝚞𝚖,𝚖𝚊𝚡},
+<strumień> ∈{𝚙𝚛𝚒𝚖𝚎𝚜,𝚏𝚒𝚋,𝚗𝚊𝚝},
+[ONP...] – opcjonalne wyrażenie w Odwrotnej Notacji Polskiej (brak tokenów oznacza AlwaysTrue).
+Wymagania szczegółowe:
+[6 pkt] Rekurencyjne ADT poleceń i filtrów:
+Zdefiniuj typy StreamKind, StreamSource, Predicate (bazowe: prime, palindrome <b>, mod <m> <r> + 2 z wariantu), FilterExpr, Aggregation, Query, QueryResult (z ResMax (Maybe Integer) zamiast niebezpiecznego maximum!) oraz Command.
+[10 pkt] Stosowy parser ONP zwracający Either String Command:
+Parsuj liczby bezpiecznie za pomocą Text.Read.readMaybe opakowanego w Either String Integer (zakaz Prelude.read).
+Zaimplementuj parseRpn :: [String] -> [FilterExpr] -> Either String FilterExpr obsługujący NOT, AND, OR oraz atomowe predykaty.
+Zła liczba argumentów na stosie, nieznany token lub błędna liczba muszą zwracać czytelny Left komunikat.
+[7 pkt] Kompilator drzewa AST do HOF (compileFilter):
+Zaimplementuj compileFilter :: FilterExpr -> (Integer -> Bool) kompilujący drzewo filtrów jednokrotnie przed startem strumienia (z użyciem ., lambd i częściowej aplikacji).
+[7 pkt] Leniwy ewaluator zapytań (evalQuery :: Query -> Audit QueryResult):
+Poprawna kolejność operacji na strumieniach: take k (filter p xs) dla take, ale filter p (takeWhile (<= lim) xs) dla upto!
+Agregacja count, sum, max ze ścisłym zwijaniem L.foldl' (stała pamięć, brak wycieku pamięci / Space Leak).
+
+
+💡 Wskazówki implementacyjne: Bezpieczne parseInteger z readMaybe, parser ONP i compileFilter:
+import qualified Data.List as L
+import Text.Read (readMaybe)
+
+-- Idiomatyczne, całkowicie bezpieczne parsowanie liczb z pakietu base:
+parseInteger :: String -> Either String Integer
+parseInteger s = case readMaybe s of
+    Just n  -> Right n
+    Nothing -> Left ("Niepoprawna liczba calkowita: " ++ s)
+
+parseNonNegInt :: String -> Either String Int
+parseNonNegInt s = case readMaybe s of
+    Just n | n >= 0 -> Right n
+    _               -> Left ("Wymagana nieujemna liczba typu Int: " ++ s)
+
+-- Zwięzłe parsowanie źródła po pierwszym słowie agregacji (<agg>):
+parseSource :: [String] -> Either String (StreamSource, [String])
+parseSource ("take" : kStr : sStr : rest) = do
+    k  <- parseNonNegInt kStr
+    sk <- parseStreamKind sStr
+    return (StreamTake k sk, rest)
+parseSource ("upto" : limStr : sStr : rest) = do
+    lim <- parseInteger limStr
+    sk  <- parseStreamKind sStr
+    return (StreamTakeWhile lim sk, rest)
+parseSource _ = Left "Uzycie: <list|count|sum|max> <take k s | upto lim s> [ONP]"
+
+-- Stosowy parser ONP (b to prawy operand, a to lewy):
+parseRpn :: [String] -> [FilterExpr] -> Either String FilterExpr
+parseRpn [] [res] = Right res
+parseRpn [] _     = Left "Niepoprawne wyrazenie ONP (zla liczba operatorow lub operandow)."
+parseRpn ("NOT" : ts) (a : st)     = parseRpn ts (Not a : st)
+parseRpn ("AND" : ts) (b : a : st) = parseRpn ts (And a b : st)
+parseRpn ("OR"  : ts) (b : a : st) = parseRpn ts (Or a b : st)
+parseRpn (op : _) _ | op `elem` ["NOT", "AND", "OR"] =
+    Left ("Niepoprawne wyrazenie ONP (za malo argumentow dla operatora " ++ op ++ ").")
+parseRpn (tok : ts) st             = parseAtom tok ts st
+
+-- Jednokrotna kompilacja drzewa AST do domknięcia (Integer -> Bool):
+compileFilter :: FilterExpr -> (Integer -> Bool)
+compileFilter AlwaysTrue = const True
+compileFilter (Pred p)   = compilePred p
+compileFilter (Not e)    = not . compileFilter e
+compileFilter (And a b)  = let fa = compileFilter a; fb = compileFilter b in \x -> fa x && fb x
+compileFilter (Or a b)   = let fa = compileFilter a; fb = compileFilter b in \x -> fa x || fb x
+
+modul dodatkowy przydzielony:
+B	Lychrel, Kołowe i Podwójne Palindromy (rozdz. 12.5)	circular (każda rotacja cyfr liczby jest pierwsza, np. 197) oraz doublepal (palindrom w bazie 10 i 2, np. 585).	lychrel <maxK> <x> – do maxK kroków sumowania z kontrliczbą (z logiem kroków w Audit), zwracające Maybe (Int, Integer) (59 → 1111 po 3 krokach).\
+
+
